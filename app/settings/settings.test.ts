@@ -61,6 +61,16 @@ describe("applySettings", () => {
     expect(root.dataset.textSize).toBe("large");
   });
 
+  it("puts the layout on the page", () => {
+    const { root } = stubBrowser({ stored: '{"layout":"classic"}' });
+    expect(applySettings()).toEqual({ ...DEFAULT_SETTINGS, layout: "classic" });
+    expect(root.dataset.layout).toBe("classic");
+
+    const fresh = stubBrowser({ stored: '{"layout":"tiles"}' });
+    applySettings();
+    expect(fresh.root.dataset.layout).toBe("desktop");
+  });
+
   it("reads the screensaver's delay", () => {
     stubBrowser({ stored: '{"screensaver":"off"}' });
     expect(applySettings()).toEqual({ ...DEFAULT_SETTINGS, screensaver: "off" });
@@ -114,12 +124,15 @@ describe("the inline script", () => {
 
   // Run as the browser runs it, from its text alone: it may not use anything from outside itself.
   it("applies the stored settings on its own", () => {
-    const { root } = stubBrowser({ stored: '{"theme":"dark","accent":"rose","wallpaper":"dusk","textSize":"small"}' });
+    const { root } = stubBrowser({
+      stored: '{"theme":"dark","accent":"rose","wallpaper":"dusk","textSize":"small","layout":"classic"}',
+    });
     new Function(APPLY_SETTINGS_SCRIPT)();
     expect(root.dataset.theme).toBe("dark");
     expect(root.dataset.accent).toBe("rose");
     expect(root.dataset.wallpaper).toBe("dusk");
     expect(root.dataset.textSize).toBe("small");
+    expect(root.dataset.layout).toBe("classic");
 
     const fresh = stubBrowser({ systemIsDark: false });
     new Function(APPLY_SETTINGS_SCRIPT)();
