@@ -3,6 +3,9 @@ name: Blog from issue
 # A blog issue labelled blog:final becomes a pull request with its post (scripts/blog-from-issue.ts). Editing the
 # issue while it's open writes the post again, so the issue stays the post's source: changes made in the pull request
 # itself are replaced.
+#
+# The repository variable BLOG_FACTORY switches the factory: `off`, `final` (this workflow) or `all` (the agent too,
+# #116). Missing or anything else is off. `gh variable set BLOG_FACTORY --body off` stops it, no commit needed.
 on:
   issues:
     types: [labeled, edited]
@@ -17,6 +20,7 @@ jobs:
     # The repository is public: anyone can open an issue, even with the form that adds the label. Only issues the
     # owner opened, labelled or edited by the owner, go further.
     if: >-
+      (vars.BLOG_FACTORY == 'final' || vars.BLOG_FACTORY == 'all') &&
       github.event.issue.state == 'open' &&
       github.event.issue.user.login == github.repository_owner &&
       github.event.sender.login == github.repository_owner &&
@@ -103,3 +107,23 @@ jobs:
             echo "Edit the issue to try again. The whole run: $RUN"
           } > comment.md
           gh issue comment "$ISSUE" --body-file comment.md
+
+  # The owner's label does nothing while the switch is off: say so, rather than leave the issue waiting.
+  switched-off:
+    if: >-
+      !(vars.BLOG_FACTORY == 'final' || vars.BLOG_FACTORY == 'all') &&
+      github.event.action == 'labeled' && github.event.label.name == 'blog:final' &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login == github.repository_owner &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      SWITCH: ${{ vars.BLOG_FACTORY || 'not set' }}
+    steps:
+      - run: |
+          gh issue comment "$ISSUE" --body "$(printf '%s\n\n%s' \
+            "The blog factory is switched off (\`BLOG_FACTORY\` is \`$SWITCH\`; \`final\` or \`all\` switch it on), so this issue wasn't turned into a post." \
+            "Switch it on with \`gh variable set BLOG_FACTORY --body final\`, then edit the issue to run it.")"
