@@ -85,7 +85,7 @@ jobs:
 
             ${{ github.event.comment.body }}
 
-            Read the post, AGENTS.md's Content section (how a post is written) and, if the comment asks for something in the owner's voice, a few other posts in content/blog/. Then change what the comment asks for and nothing else: keep the rest of the text as it is, word for word. Don't invent facts, numbers, links or quotes.
+            Read the post, AGENTS.md's Content section (how a post is written) and, if the comment asks for something in the owner's voice, a few other posts in content/blog/. If the comment is about an image, look at it with Read first. Then change what the comment asks for and nothing else: keep the rest of the text as it is, word for word. Don't invent facts, numbers, links or quotes.
 
             Return the whole revised post as the structured output:
             - title, summary, tags: as in the post's front matter, changed only if the comment asks.

@@ -88,7 +88,8 @@ jobs:
             Then write the post:
             - In the language of the notes. Say what the notes say, in the owner's voice, and no more: don't invent facts, numbers, links or quotes. Where the notes are thin, keep the post short rather than padding it.
             - Markdown only, without front matter and without the title as a heading: the page shows the title.
-            - Use each image in `images` where it fits, on a line of its own, by its file name: ![Alt text](file.webp "Caption"), with an alt text that says what it shows. Keep the links in the notes.
+            - Use each image in `images` where it fits, on a line of its own, by its file name: ![Alt text](file.webp "Caption"). The images are saved in public/blog/<slug>/, the brief's `slug`: look at each one with Read before you write about it, so its alt text says what it shows. Keep an alt text or caption the notes give an image, unless it's only a file name or "image".
+            - Keep the links in the notes.
             - title: the post's title, from the issue's title.
             - summary: a sentence or two for the Blog window and the feeds (the owner's wins if they gave one).
             - tags: a few, lowercase, preferring tags the blog already uses (the owner's win if they gave some).
