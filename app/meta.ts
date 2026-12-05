@@ -2,7 +2,7 @@ import type { MetaDescriptor } from "react-router";
 
 import { getAppPath, type DesktopApp } from "~/desktop/apps";
 
-export const SITE_NAME = "Nikola Pacek Vetnić";
+export const SITE_NAME = "Nikola Vetnić";
 
 export const SITE_URL = "https://nikolapacekvetnic.rs";
 
