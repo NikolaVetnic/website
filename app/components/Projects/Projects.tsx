@@ -12,6 +12,7 @@ import {
 } from "~/projects/open-source";
 import {
   getProjectPath,
+  PROJECTS_TABS,
   STATUS_LABELS,
   type Project,
   type ProjectStatus,
@@ -24,11 +25,6 @@ type ProjectsProps = {
   // (`/projects/open-source`), one project (`/projects/<slug>`), or one that doesn't exist.
   data: unknown;
 };
-
-const PROJECTS_TABS = [
-  { title: "Projects", path: "/projects" },
-  { title: "Open source", path: OPEN_SOURCE_PATH },
-];
 
 function isListPage(data: unknown): data is { projects: ProjectSummary[] } {
   return typeof data === "object" && data !== null && "projects" in data;

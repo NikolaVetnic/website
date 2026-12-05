@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 
+import useClassicLayout from "~/hooks/useClassicLayout";
 import "./NotFound.css";
 
 type NotFoundProps = {
@@ -9,6 +10,7 @@ type NotFoundProps = {
 
 // Shown on the desktop for an address the site doesn't have.
 function NotFound({ path, onClose }: NotFoundProps) {
+  const isClassic = useClassicLayout();
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       onClose();
@@ -25,7 +27,7 @@ function NotFound({ path, onClose }: NotFoundProps) {
         moved.
       </p>
       <button type="button" className="not-found__button" onClick={onClose} autoFocus>
-        Go to the desktop
+        {isClassic ? "Go to the home page" : "Go to the desktop"}
       </button>
     </section>
   );

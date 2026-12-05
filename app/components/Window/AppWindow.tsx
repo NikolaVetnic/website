@@ -27,6 +27,7 @@ import {
 } from "~/desktop/launch";
 import { getSnapZone, unsnapRect, type SnapZone } from "~/desktop/snap";
 import { moveRect, resizeRect, type Rect, type ResizeEdge, type WindowAction } from "~/desktop/windows";
+import useClassicLayout from "~/hooks/useClassicLayout";
 import usePhoneLayout from "~/hooks/usePhoneLayout";
 import usePointerDrag from "~/hooks/usePointerDrag";
 import "./AppWindow.css";
@@ -80,6 +81,8 @@ function AppWindow({
   const id = app.id;
   // In the phone layout every window fills the screen, so it can't be moved or maximized.
   const isPhone = usePhoneLayout();
+  // In the classic view the focused window is the page itself: it doesn't grow, shrink or close.
+  const isClassic = useClassicLayout();
 
   // A window being minimized stays on screen while it shrinks into its taskbar button (`isLeaving`); one that has
   // been minimized grows back out of the button, unless something else was pressed to bring it back. Updated
@@ -99,7 +102,7 @@ function AppWindow({
   // was open when the page loaded wasn't opened by a press, so it's left to the stylesheet's fade.
   useLayoutEffect(() => {
     const element = windowRef.current;
-    if (isMinimized || !element || prefersLessMotion()) {
+    if (isMinimized || !element || isClassic || prefersLessMotion()) {
       return;
     }
     const from = getPressedRect() ?? (hasBeenMinimized ? getTaskbarButtonRect(id) : null);
@@ -108,7 +111,7 @@ function AppWindow({
     }
     const animation = element.animate(getOpenKeyframes(from, element.getBoundingClientRect()), OPEN_TIMING);
     return () => animation.cancel();
-  }, [isMinimized, hasBeenMinimized, id]);
+  }, [isMinimized, hasBeenMinimized, id, isClassic]);
 
   // Minimizing: into the taskbar button, or a fade for less motion; hidden once that ends.
   useLayoutEffect(() => {
@@ -206,7 +209,7 @@ function AppWindow({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape" && !event.defaultPrevented) {
+    if (event.key === "Escape" && !event.defaultPrevented && !isClassic) {
       event.preventDefault();
       dispatch({ type: "close", id });
     }

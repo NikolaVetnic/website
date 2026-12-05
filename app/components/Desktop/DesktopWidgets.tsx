@@ -6,17 +6,23 @@ import type { Featured } from "~/desktop/widgets";
 import "./DesktopWidgets.css";
 
 // The featured card's link: a page of the site opens in its window, anything else in a new tab. It covers the
-// whole card.
-function FeaturedLink({ featured }: { featured: Featured }) {
+// whole card. The classic view's home page shows it too.
+export function FeaturedLink({
+  featured,
+  className = "desktop-widget__button",
+}: {
+  featured: Featured;
+  className?: string;
+}) {
   if (featured.link.startsWith("/")) {
     return (
-      <Link className="desktop-widget__button" to={featured.link}>
+      <Link className={className} to={featured.link}>
         {featured.label}
       </Link>
     );
   }
   return (
-    <a className="desktop-widget__button" href={featured.link} target="_blank" rel="noopener noreferrer">
+    <a className={className} href={featured.link} target="_blank" rel="noopener noreferrer">
       {featured.label}
     </a>
   );

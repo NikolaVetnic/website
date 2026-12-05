@@ -6,6 +6,7 @@ import { getTimeFormat } from "~/settings/clock";
 import type {
   Accent,
   ClockFormat,
+  Layout,
   ScreensaverDelay,
   Settings as SettingsValues,
   TextSize,
@@ -16,6 +17,11 @@ import useSettings from "~/settings/useSettings";
 import "./Settings.css";
 
 type Option<Value> = { value: Value; label: string };
+
+const LAYOUT_OPTIONS: Option<Layout>[] = [
+  { value: "desktop", label: "Desktop" },
+  { value: "classic", label: "Classic" },
+];
 
 const THEME_OPTIONS: Option<Theme>[] = [
   { value: "system", label: "Match system" },
@@ -112,6 +118,25 @@ function Settings() {
         <h2 id="settings-appearance" className="settings__heading">
           Appearance
         </h2>
+        <Choice
+          name="layout"
+          legend="Layout"
+          options={LAYOUT_OPTIONS}
+          preview={(layout) =>
+            layout === "desktop" ? (
+              <span className="settings__layout settings__layout--desktop" aria-hidden="true">
+                <span className="settings__layout-window" />
+                <span className="settings__layout-bar" />
+              </span>
+            ) : (
+              <span className="settings__layout settings__layout--classic" aria-hidden="true">
+                <span className="settings__layout-bar" />
+                <span className="settings__preview-line" />
+                <span className="settings__preview-line settings__preview-line--short" />
+              </span>
+            )
+          }
+        />
         <Choice
           name="theme"
           legend="Theme"

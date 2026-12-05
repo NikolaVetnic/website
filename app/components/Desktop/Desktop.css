@@ -38,6 +38,16 @@
   }
 }
 
+/* The classic view (`data-layout` on <html>) has its home page over the desktop. Hidden, not taken out, so the icons
+   keep the grid they were measured in, and the wallpaper stops drifting. */
+:root[data-layout="classic"] .desktop {
+  visibility: hidden;
+}
+
+:root[data-layout="classic"] .desktop::before {
+  animation: none;
+}
+
 .desktop:not(.desktop--animated) .desktop-icon {
   transition: none;
 }

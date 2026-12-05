@@ -118,6 +118,42 @@
   white-space: nowrap;
 }
 
+/* The switch to the classic view, beside the clock: labelled, so a visitor lost on the desktop can find it. */
+.taskbar__classic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(248, 251, 255, 0.85);
+  font: inherit;
+  font-size: 12.8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.taskbar__classic:hover,
+.taskbar__classic:focus-visible {
+  outline: none;
+  border-color: rgb(var(--chrome-accent) / 0.7);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.taskbar__classic svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .taskbar__clock {
   flex: none;
   min-width: 3.5em;
@@ -179,7 +215,22 @@
     height: 26px;
   }
 
+  /* An icon only, as big as the other buttons. */
+  .taskbar__classic {
+    justify-content: center;
+    width: 48px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+  }
+
+  .taskbar__classic svg {
+    width: 22px;
+    height: 22px;
+  }
+
   /* Still read out by screen readers. */
+  .taskbar__classic-label,
   .taskbar__title {
     position: absolute;
     width: 1px;
@@ -220,6 +271,11 @@
   .taskbar__clock {
     order: 1;
   }
+}
+
+/* The classic view (`data-layout` on <html>) has its menu across the top instead. */
+:root[data-layout="classic"] .taskbar {
+  display: none;
 }
 
 @keyframes taskbar-window-in {

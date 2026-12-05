@@ -120,6 +120,49 @@
   width: 50%;
 }
 
+/* The two layouts in miniature: a window on the wallpaper above the taskbar, or a page under its menu. In the page's
+   own colours, as they'd look now. */
+.settings__layout {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.settings__layout--desktop {
+  align-content: end;
+  background: var(--wallpaper);
+}
+
+.settings__layout--classic {
+  padding-bottom: 8px;
+  background: rgb(var(--surface-top));
+  box-shadow: inset 0 0 0 1px rgb(var(--text) / 0.12);
+}
+
+.settings__layout-bar {
+  height: 10px;
+  background: oklch(var(--chrome-bar));
+}
+
+.settings__layout--classic .settings__layout-bar {
+  margin-bottom: 4px;
+}
+
+.settings__layout-window {
+  position: absolute;
+  top: 8px;
+  left: 20%;
+  width: 50%;
+  height: 28px;
+  border-top: 6px solid oklch(var(--chrome-title-bottom));
+  border-radius: 3px;
+  background: rgb(var(--surface-top));
+}
+
 /* The accent in the page's theme: the element's own `data-accent` gives it that accent's tokens (app.css). */
 .settings__swatch {
   height: 28px;

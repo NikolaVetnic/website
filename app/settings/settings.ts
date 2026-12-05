@@ -22,6 +22,11 @@ export type ClockFormat = (typeof CLOCK_FORMATS)[number];
 export const SCREENSAVER_DELAYS = ["off", "2", "5", "10"] as const;
 export type ScreensaverDelay = (typeof SCREENSAVER_DELAYS)[number];
 
+// How the site is laid out: as a desktop with icons and windows, or as an ordinary website with a menu across the top,
+// one page at a time (the classic view).
+export const LAYOUTS = ["desktop", "classic"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+
 export type Settings = {
   theme: Theme;
   accent: Accent;
@@ -29,6 +34,7 @@ export type Settings = {
   textSize: TextSize;
   clock: ClockFormat;
   screensaver: ScreensaverDelay;
+  layout: Layout;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   clock: "auto",
   screensaver: "5",
+  layout: "desktop",
 };
 
 export const SETTINGS_KEY = "appearance";
@@ -50,13 +57,14 @@ export const SETTING_VALUES: { [Name in keyof Settings]: readonly Settings[Name]
   textSize: TEXT_SIZES,
   clock: CLOCK_FORMATS,
   screensaver: SCREENSAVER_DELAYS,
+  layout: LAYOUTS,
 };
 
 // Puts settings on <html>, where the stylesheets read them (`data-theme`, `color-scheme` for scrollbars and form
-// controls, `data-accent`, `data-wallpaper`, `data-text-size`), and returns them: the given ones, else the stored ones. A setting that is missing or
-// not allowed gets its default, so an old or edited entry never breaks the page, and storage can be unavailable
-// (private windows, blocked site data). Self-contained, with no imports or outside names, because its source also runs as
-// the inline script in <head>, before anything else.
+// controls, `data-accent`, `data-wallpaper`, `data-text-size`, `data-layout`), and returns them: the given ones, else
+// the stored ones. A setting that is missing or not allowed gets its default, so an old or edited entry never breaks
+// the page, and storage can be unavailable (private windows, blocked site data). Self-contained, with no imports or
+// outside names, because its source also runs as the inline script in <head>, before anything else.
 export function applyStoredSettings(
   key: string,
   allowed: Record<string, readonly string[]>,
@@ -90,6 +98,7 @@ export function applyStoredSettings(
   root.dataset.accent = settings.accent;
   root.dataset.wallpaper = settings.wallpaper;
   root.dataset.textSize = settings.textSize;
+  root.dataset.layout = settings.layout;
 
   return settings as Settings;
 }

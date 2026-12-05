@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 
 import { getAppPath, groupApps, type AppId, type DesktopApp } from "~/desktop/apps";
+import useClassicLayout from "~/hooks/useClassicLayout";
 import usePhoneLayout from "~/hooks/usePhoneLayout";
 import "./Folder.css";
 
@@ -10,10 +11,13 @@ type FolderProps = {
 };
 
 // A folder app's window: its apps as icons, which open the way desktop icons do, those with a group under its
-// heading. A click selects and a double click or Enter opens; on the phone layout a tap opens.
+// heading. A click selects and a double click or Enter opens; on the phone layout and in the classic view, where a
+// click on a link opens it, a click or a tap opens.
 function Folder({ apps }: FolderProps) {
   const navigate = useNavigate();
   const isPhone = usePhoneLayout();
+  const isClassic = useClassicLayout();
+  const opensOnClick = isPhone || isClassic;
   const [selectedId, setSelectedId] = useState<AppId | null>(null);
 
   // The app's own address; the Shell opens its window from there.
@@ -39,7 +43,7 @@ function Folder({ apps }: FolderProps) {
                     type="button"
                     className={`folder__item${selectedId === app.id ? " folder__item--selected" : ""}`}
                     aria-pressed={selectedId === app.id}
-                    onClick={() => (isPhone ? open(app.id) : setSelectedId(app.id))}
+                    onClick={() => (opensOnClick ? open(app.id) : setSelectedId(app.id))}
                     onDoubleClick={() => open(app.id)}
                     onKeyDown={(event) => handleKeyDown(app.id, event)}
                   >
