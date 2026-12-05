@@ -3,11 +3,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOT_DURATION, BOOT_KEY, BOOT_SCRIPT, startBoot } from "./boot";
 
 // A browser at an address, with session storage, a motion preference and an <html> element, enough for the boot.
-function stubBrowser({ pathname = "/", search = "", booted = false, lessMotion = false, storage = true } = {}) {
+function stubBrowser({
+  pathname = "/",
+  search = "",
+  booted = false,
+  lessMotion = false,
+  storage = true,
+  layout = "desktop",
+} = {}) {
   const items = new Map<string, string>(booted ? [[BOOT_KEY, "1"]] : []);
   const listeners = new Map<string, () => void>();
   const timers: (() => void)[] = [];
-  const root = { dataset: {} as Record<string, string> };
+  const root = { dataset: { layout } as Record<string, string> };
   const sessionStorage = {
     getItem: (key: string) => {
       if (!storage) throw new Error("SecurityError");
@@ -53,13 +60,14 @@ describe("startBoot", () => {
     expect(pressed.root.dataset.boot).toBeUndefined();
   });
 
-  it("doesn't play twice in a visit, away from the home page, or for less motion", () => {
+  it("doesn't play twice in a visit, away from the home page, for less motion or in the classic view", () => {
     for (const browser of [
       { booted: true },
       { pathname: "/blog/first-post" },
       { search: "?p=2074" },
       { lessMotion: true },
       { storage: false },
+      { layout: "classic" },
     ]) {
       const { root } = stubBrowser(browser);
       expect(startBoot(BOOT_KEY, BOOT_DURATION)).toBe(false);

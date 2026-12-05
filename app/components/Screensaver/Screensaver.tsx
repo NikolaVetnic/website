@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
+import useClassicLayout from "~/hooks/useClassicLayout";
 import usePhoneLayout from "~/hooks/usePhoneLayout";
 import useSettings from "~/settings/useSettings";
 import "./Screensaver.css";
@@ -25,11 +26,13 @@ function shouldWait(): boolean {
 }
 
 // After the minutes the Settings give without a press, a move or a key, the screen dims and the logo drifts across
-// it, bouncing off the edges, until the visitor is back. Not in the phone layout: a phone dims on its own.
+// it, bouncing off the edges, until the visitor is back. Not in the phone layout, as a phone dims on its own, nor in
+// the classic view, which is an ordinary website.
 function Screensaver() {
   const [{ screensaver }] = useSettings();
   const isPhone = usePhoneLayout();
-  const delay = screensaver === "off" || isPhone ? null : Number(screensaver) * 60_000;
+  const isClassic = useClassicLayout();
+  const delay = screensaver === "off" || isPhone || isClassic ? null : Number(screensaver) * 60_000;
   // Where in its two crossings the logo starts, once on; null while off.
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
 

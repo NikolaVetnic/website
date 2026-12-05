@@ -9,12 +9,14 @@ export const BOOT_KEY = "booted";
 export const BOOT_DURATION = 1800;
 
 // Plays the boot screen if this is the visit's first page, it's the home page, and the visitor hasn't asked for
-// less motion; any press or key ends it at once. Without session storage it doesn't play, rather than playing on
+// less motion or chosen the classic view (`data-layout`, set by the settings' script, which runs first); any press or
+// key ends it at once. Without session storage it doesn't play, rather than playing on
 // every page. Self-contained, with no imports or outside names, because its source runs as the inline script in
 // <head>, before anything else.
 export function startBoot(key: string, duration: number): boolean {
   try {
     if (
+      document.documentElement.dataset.layout === "classic" ||
       window.location.pathname !== "/" ||
       window.location.search !== "" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
