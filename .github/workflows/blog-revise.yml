@@ -126,7 +126,16 @@ jobs:
         if: steps.pr.outputs.slug
         env:
           VITE_CONFIG_NATIVE_IGNORE_WARNING: "true"
-        run: npm run build 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
+        # Only a failed build's messages go to the log the failure comment quotes: a passing one's warnings would
+        # crowd out a later step's error.
+        run: |
+          status=0
+          npm run build 2> "$RUNNER_TEMP/build.log" || status=$?
+          cat "$RUNNER_TEMP/build.log" >&2
+          if [ "$status" != 0 ]; then
+            cat "$RUNNER_TEMP/build.log" >> "$RUNNER_TEMP/errors.log"
+            exit "$status"
+          fi
 
       - name: Push the revision
         if: steps.pr.outputs.slug
@@ -138,6 +147,8 @@ jobs:
           OWNER_ID: ${{ github.event.comment.user.id }}
           COMMENT_URL: ${{ github.event.comment.html_url }}
         run: |
+          # Everything this step says goes to the log the failure comment quotes (git says some of it on stdout).
+          exec > >(tee -a "$RUNNER_TEMP/errors.log") 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
           if git diff --quiet -- "content/blog/$SLUG.md"; then
             gh pr comment "$PR" --body "Nothing to change: $(cat "$RUNNER_TEMP/note.md")"
             exit 0
@@ -147,6 +158,8 @@ jobs:
           git add "content/blog/$SLUG.md"
           printf 'Revise the post as asked on #%s\n\nAsked in %s and revised by the blog agent.\n' "$PR" "$COMMENT_URL" | git commit -q -F -
           # Only now, with the agent done, does git get the token: the fine-grained one, so CI runs on the push.
+          # claude-code-action leaves the workflow's token in origin's URL, which would win: back to the plain URL.
+          git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
           GH_TOKEN=$PUSH_TOKEN gh auth setup-git
           GH_TOKEN=$PUSH_TOKEN git push -q origin "HEAD:$BRANCH"
           { echo "Revised. The agent's note:"; echo; sed 's/^/> /' "$RUNNER_TEMP/note.md"; } > comment.md
