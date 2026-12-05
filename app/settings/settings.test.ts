@@ -79,6 +79,14 @@ describe("applySettings", () => {
     expect(applySettings().screensaver).toBe(DEFAULT_SETTINGS.screensaver);
   });
 
+  it("reads what the screensaver shows", () => {
+    stubBrowser({ stored: '{"screensaverStyle":"tesseract"}' });
+    expect(applySettings()).toEqual({ ...DEFAULT_SETTINGS, screensaverStyle: "tesseract" });
+
+    stubBrowser({ stored: '{"screensaverStyle":"cube"}' });
+    expect(applySettings().screensaverStyle).toBe(DEFAULT_SETTINGS.screensaverStyle);
+  });
+
   it("reads the clock format", () => {
     stubBrowser({ stored: '{"clock":"24"}' });
     expect(applySettings()).toEqual({ ...DEFAULT_SETTINGS, clock: "24" });

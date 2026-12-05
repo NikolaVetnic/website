@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import useClassicLayout from "~/hooks/useClassicLayout";
 import usePhoneLayout from "~/hooks/usePhoneLayout";
 import useSettings from "~/settings/useSettings";
+import Tesseract from "./Tesseract";
 import "./Screensaver.css";
 
 // How far the pointer has to move to wake the screen: a mouse can twitch on its own.
@@ -26,10 +27,10 @@ function shouldWait(): boolean {
 }
 
 // After the minutes the Settings give without a press, a move or a key, the screen dims and the logo drifts across
-// it, bouncing off the edges, until the visitor is back. Not in the phone layout, as a phone dims on its own, nor in
+// it, bouncing off the edges, or a tesseract turns on it, as the Settings choose, until the visitor is back. Not in the phone layout, as a phone dims on its own, nor in
 // the classic view, which is an ordinary website.
 function Screensaver() {
-  const [{ screensaver }] = useSettings();
+  const [{ screensaver, screensaverStyle }] = useSettings();
   const isPhone = usePhoneLayout();
   const isClassic = useClassicLayout();
   const delay = screensaver === "off" || isPhone || isClassic ? null : Number(screensaver) * 60_000;
@@ -110,6 +111,14 @@ function Screensaver() {
 
   if (!start || delay === null) {
     return null;
+  }
+
+  if (screensaverStyle === "tesseract") {
+    return (
+      <div className="screensaver" aria-hidden="true">
+        <Tesseract />
+      </div>
+    );
   }
 
   // Negative delays start each crossing part of the way through, so the logo doesn't always set off from a corner.
