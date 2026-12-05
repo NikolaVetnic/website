@@ -1,12 +1,12 @@
-# Written up as a post by an agent (#116). The fields are read by their labels, as in blog-post.yml: keep them in
-# step, and the notes last.
+# Written up as a post by the blog agent (.github/workflows/blog-from-issue.yml, scripts/blog-draft.ts). The fields
+# are read by their labels, as in blog-post.yml: keep them in step, and the notes last.
 name: Blog post from notes
 description: Notes that an agent writes up as a post.
 labels: ["blog:draft"]
 body:
   - type: markdown
     attributes:
-      value: The issue's title is the post's title, or what the post is about.
+      value: The issue's title is the post's title, or what the post is about. An agent writes the post from these notes and opens a pull request; ask it for changes there with @claude in a comment. It runs while the repository variable BLOG_FACTORY is `all`.
   - type: input
     id: summary
     attributes:
@@ -32,6 +32,6 @@ body:
     id: notes
     attributes:
       label: Notes
-      description: What the post should say, in the language it should be written in. Points, facts and links are enough.
+      description: What the post should say, in the language it should be written in. Points, facts and links are enough; the agent adds nothing the notes don't say. Images dropped in here go into the post as WebP files.
     validations:
       required: true
