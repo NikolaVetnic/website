@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { EDGES, projectAll } from "~/components/Screensaver/tesseractGeometry";
 import useBrowserValue from "~/hooks/useBrowserValue";
 import { getTimeFormat } from "~/settings/clock";
 
@@ -8,6 +9,7 @@ import type {
   ClockFormat,
   Layout,
   ScreensaverDelay,
+  ScreensaverStyle,
   Settings as SettingsValues,
   TextSize,
   Theme,
@@ -64,6 +66,35 @@ const SCREENSAVER_OPTIONS: Option<ScreensaverDelay>[] = [
   { value: "10", label: "After 10 min" },
 ];
 
+const SCREENSAVER_STYLE_OPTIONS: Option<ScreensaverStyle>[] = [
+  { value: "tesseract", label: "4D cube" },
+  { value: "logo", label: "Logo" },
+];
+
+// The tesseract's picture: the cube in one pose, turned part of the way inside out, from the screensaver's own maths.
+const TESSERACT_POINTS = projectAll({ xw: 0.5, yw: 0.35, zx: 0.6 });
+
+// What the screensaver shows, in miniature: the logo, or the tesseract as lines.
+function ScreensaverPicture({ style }: { style: ScreensaverStyle }) {
+  if (style === "logo") {
+    return <img src="/screensaver.webp" alt="" draggable={false} />;
+  }
+  return (
+    <svg viewBox="-1.8 -1.8 3.6 3.6">
+      {EDGES.map(([from, to]) => (
+        <line
+          key={`${from}-${to}`}
+          x1={TESSERACT_POINTS[from].x}
+          y1={TESSERACT_POINTS[from].y}
+          x2={TESSERACT_POINTS[to].x}
+          y2={TESSERACT_POINTS[to].y}
+          strokeOpacity={0.35 + ((TESSERACT_POINTS[from].near + TESSERACT_POINTS[to].near) / 2) * 0.6}
+        />
+      ))}
+    </svg>
+  );
+}
+
 // The clock's pictures: the time each format writes, 9:41 in the evening.
 const EXAMPLE_TIME = new Date(2026, 0, 1, 21, 41);
 const CLOCK_EXAMPLES: Record<ClockFormat, string> = { auto: "Auto", "12": "9:41 PM", "24": "21:41" };
@@ -109,6 +140,7 @@ function Choice<Name extends keyof SettingsValues>({
 
 // The Settings window: how the site looks, for this visitor, in this browser.
 function Settings() {
+  const [{ screensaverStyle }] = useSettings();
   // Automatic's picture is the browser's own format, known only once the page runs in it: "Auto" before that.
   const autoExample = useBrowserValue(() => getTimeFormat("auto").format(EXAMPLE_TIME), CLOCK_EXAMPLES.auto);
 
@@ -196,7 +228,18 @@ function Settings() {
           compact
           preview={(delay) => (
             <span className="settings__screensaver" aria-hidden="true">
-              {delay === "off" ? null : <img src="/screensaver.webp" alt="" draggable={false} />}
+              {delay === "off" ? null : <ScreensaverPicture style={screensaverStyle} />}
+            </span>
+          )}
+        />
+        <Choice
+          name="screensaverStyle"
+          legend="Screensaver shows"
+          options={SCREENSAVER_STYLE_OPTIONS}
+          compact
+          preview={(style) => (
+            <span className="settings__screensaver" aria-hidden="true">
+              <ScreensaverPicture style={style} />
             </span>
           )}
         />

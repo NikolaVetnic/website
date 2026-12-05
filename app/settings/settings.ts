@@ -22,6 +22,11 @@ export type ClockFormat = (typeof CLOCK_FORMATS)[number];
 export const SCREENSAVER_DELAYS = ["off", "2", "5", "10"] as const;
 export type ScreensaverDelay = (typeof SCREENSAVER_DELAYS)[number];
 
+// What the screensaver shows: a tesseract (a 4D cube) turning, the default, or the logo floating across the screen.
+// Only the Screensaver and its pictures in Settings read it.
+export const SCREENSAVER_STYLES = ["tesseract", "logo"] as const;
+export type ScreensaverStyle = (typeof SCREENSAVER_STYLES)[number];
+
 // How the site is laid out: as a desktop with icons and windows, or as an ordinary website with a menu across the top,
 // one page at a time (the classic view).
 export const LAYOUTS = ["desktop", "classic"] as const;
@@ -34,6 +39,7 @@ export type Settings = {
   textSize: TextSize;
   clock: ClockFormat;
   screensaver: ScreensaverDelay;
+  screensaverStyle: ScreensaverStyle;
   layout: Layout;
 };
 
@@ -44,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: "normal",
   clock: "auto",
   screensaver: "5",
+  screensaverStyle: "tesseract",
   layout: "desktop",
 };
 
@@ -57,6 +64,7 @@ export const SETTING_VALUES: { [Name in keyof Settings]: readonly Settings[Name]
   textSize: TEXT_SIZES,
   clock: CLOCK_FORMATS,
   screensaver: SCREENSAVER_DELAYS,
+  screensaverStyle: SCREENSAVER_STYLES,
   layout: LAYOUTS,
 };
 
