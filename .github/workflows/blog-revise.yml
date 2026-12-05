@@ -11,9 +11,10 @@ on:
 
 permissions:
   contents: read
-  # Comments on a pull request go through the issues API.
+  # The workflow's token reacts to and comments on a pull request's conversation: that takes pull-requests: write,
+  # though the API is the issues one. The push uses the fine-grained token.
   issues: write
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   revise:
