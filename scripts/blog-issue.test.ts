@@ -64,6 +64,7 @@ describe("issueToPost", () => {
       issueToPost(issue({ Summary: "Moved: a desktop.", Tags: "Site, Web dev", Post: "Text." }), "2026-10-25"),
     ).toEqual({
       slug: "a-new-site",
+      images: [],
       source:
         '---\ntitle: A new site\ndate: 2026-10-25\nsummary: "Moved: a desktop."\ntags: [site, web dev]\n---\n\nText.\n',
     });
@@ -73,8 +74,18 @@ describe("issueToPost", () => {
     const post = issueToPost(issue({ Summary: "S.", Date: "2024-12-15", Slug: "hello", Post: "Text." }), "2026-10-25");
     expect(post).toEqual({
       slug: "hello",
+      images: [],
       source: "---\ntitle: A new site\ndate: 2024-12-15\nsummary: S.\n---\n\nText.\n",
     });
+  });
+
+  it("writes the issue's images by the file names they're saved under", () => {
+    const url = "https://github.com/user-attachments/assets/0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0";
+    const { source, images } = issueToPost(
+      issue({ Summary: "S.", Post: `One.\n\n<img alt="Skrivebord" src="${url}" />` }),
+    );
+    expect(source).toMatch(/\n\nOne\.\n\n!\[Skrivebord\]\(skrivebord\.webp\)\n$/);
+    expect(images).toEqual([{ url, file: "skrivebord.webp" }]);
   });
 
   it("fails on a malformed or missing field, with the issue's number", () => {

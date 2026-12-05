@@ -34,6 +34,6 @@ body:
     id: post
     attributes:
       label: Post
-      description: Markdown, as in content/blog (see AGENTS.md, Content).
+      description: Markdown, as in content/blog (see AGENTS.md, Content). Images dropped in here go into the post as WebP files; on a line of its own, `![Alt](link "Caption")` gives one a caption.
     validations:
       required: true

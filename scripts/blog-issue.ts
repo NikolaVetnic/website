@@ -1,5 +1,7 @@
 import { Document, type YAMLSeq } from "yaml";
 
+import { type Attachment, takeAttachments } from "./blog-images.ts";
+
 // A blog issue as GitHub gives it (`gh issue view --json number,title,body`, or `issue` in a workflow's event).
 export type Issue = {
   number: number;
@@ -11,6 +13,8 @@ export type IssuePost = {
   slug: string;
   // The whole file: front matter, then Markdown.
   source: string;
+  // Attached to the issue, to be saved in `public/blog/<slug>/` under the names the text now gives them.
+  images: Attachment[];
 };
 
 // The fields of the issue forms in `.github/ISSUE_TEMPLATE/`, by their labels. The post's text comes last, and
@@ -77,8 +81,8 @@ export function issueToPost(issue: Issue, day = today()): IssuePost {
     throw fail("the issue needs a title, the post's title");
   }
 
-  const text = fields.Post ?? "";
-  if (!text) {
+  const post = fields.Post ?? "";
+  if (!post) {
     throw fail(
       fields.Notes
         ? "the issue holds notes for an agent to write up, not a post: label it blog:draft"
@@ -115,8 +119,10 @@ export function issueToPost(issue: Issue, day = today()): IssuePost {
     (frontMatter.get("tags", true) as YAMLSeq).flow = true;
   }
 
+  const { text, images } = takeAttachments(post, toSlug);
   return {
     slug,
+    images,
     source: `---\n${frontMatter.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n\n${text}\n`,
   };
 }
