@@ -1,0 +1,160 @@
+name: Blog revision
+
+# "@claude" in the owner's comment on a blog pull request (branch blog/<issue>, from blog-from-issue.yml) asks the
+# blog agent to revise the post as the comment says. As there, the agent only reads and returns the post as JSON, and
+# scripts/blog-draft.ts writes it. Runs only while BLOG_FACTORY is `all`.
+#
+# On a blog:final post, the issue stays the source: editing it later replaces a revision made here.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  # Comments on a pull request go through the issues API.
+  issues: write
+  pull-requests: read
+
+jobs:
+  revise:
+    # Anyone can comment on a public repository's pull request: only the owner's comment goes further.
+    if: >-
+      vars.BLOG_FACTORY == 'all' &&
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.login == github.repository_owner &&
+      contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One revision after another, each on top of the last.
+    concurrency:
+      group: blog-revise-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+    steps:
+      - name: Find the post
+        id: pr
+        env:
+          COMMENT_ID: ${{ github.event.comment.id }}
+        run: |
+          branch=$(gh pr view "$PR" --json headRefName --jq .headRefName)
+          case "$branch" in
+            blog/*) ;;
+            *) echo "Not a blog pull request ($branch): nothing to revise."; exit 0 ;;
+          esac
+          posts=$(gh pr view "$PR" --json files --jq '[.files[].path | select(test("^content/blog/[^/]+\\.md$"))] | .[]')
+          if [ "$(printf '%s\n' "$posts" | grep -c .)" != 1 ]; then
+            echo "The pull request should add one post, not: $posts" | tee -a "$RUNNER_TEMP/errors.log" >&2
+            exit 1
+          fi
+          slug=$(basename "$posts" .md)
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          # Seen: the run has started.
+          gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes > /dev/null
+
+      # No token kept in .git/config, where the agent could read it: the push gets the fine-grained token later.
+      - uses: actions/checkout@v7
+        if: steps.pr.outputs.slug
+        with:
+          ref: ${{ steps.pr.outputs.branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.pr.outputs.slug
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.pr.outputs.slug
+        run: npm ci
+
+      - name: Revise the post
+        id: agent
+        if: steps.pr.outputs.slug
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            You revise a blog post on nikolapacekvetnic.rs, the personal site of this repository's owner, as they ask in a comment on its pull request.
+
+            The post: content/blog/${{ steps.pr.outputs.slug }}.md. Its images are in public/blog/${{ steps.pr.outputs.slug }}/.
+            The owner's comment:
+
+            ${{ github.event.comment.body }}
+
+            Read the post, AGENTS.md's Content section (how a post is written) and, if the comment asks for something in the owner's voice, a few other posts in content/blog/. Then change what the comment asks for and nothing else: keep the rest of the text as it is, word for word. Don't invent facts, numbers, links or quotes.
+
+            Return the whole revised post as the structured output:
+            - title, summary, tags: as in the post's front matter, changed only if the comment asks.
+            - text: the whole Markdown after the front matter, without front matter.
+            - note: a sentence or two for the owner: what you changed, and anything you weren't sure of.
+
+            You can only read files.
+          claude_args: |
+            --permission-mode default
+            --allowedTools "Read(./**),Glob,Grep"
+            --disallowedTools "Read(./.git/**),Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
+            --max-turns 30
+            --json-schema '{"type":"object","properties":{"title":{"type":"string"},"summary":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"text":{"type":"string"},"note":{"type":"string"}},"required":["title","summary","tags","text","note"],"additionalProperties":false}'
+
+      - name: Write the revision
+        if: steps.pr.outputs.slug
+        env:
+          DRAFT: ${{ steps.agent.outputs.structured_output }}
+          SLUG: ${{ steps.pr.outputs.slug }}
+        run: |
+          if [ -z "$DRAFT" ]; then
+            echo "The agent returned no revision." | tee -a "$RUNNER_TEMP/errors.log" >&2
+            exit 1
+          fi
+          printf '%s' "$DRAFT" | npm run -s blog:draft -- revise "$SLUG" 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
+          printf '%s' "$DRAFT" | jq -r .note > "$RUNNER_TEMP/note.md"
+
+      - name: Check the post builds
+        if: steps.pr.outputs.slug
+        env:
+          VITE_CONFIG_NATIVE_IGNORE_WARNING: "true"
+        run: npm run build 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
+
+      - name: Push the revision
+        if: steps.pr.outputs.slug
+        env:
+          PUSH_TOKEN: ${{ secrets.BLOG_FACTORY_TOKEN }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+          SLUG: ${{ steps.pr.outputs.slug }}
+          OWNER: ${{ github.repository_owner }}
+          OWNER_ID: ${{ github.event.comment.user.id }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+        run: |
+          if git diff --quiet -- "content/blog/$SLUG.md"; then
+            gh pr comment "$PR" --body "Nothing to change: $(cat "$RUNNER_TEMP/note.md")"
+            exit 0
+          fi
+          git config user.name "$OWNER"
+          git config user.email "$OWNER_ID+$OWNER@users.noreply.github.com"
+          git add "content/blog/$SLUG.md"
+          printf 'Revise the post as asked on #%s\n\nAsked in %s and revised by the blog agent.\n' "$PR" "$COMMENT_URL" | git commit -q -F -
+          # Only now, with the agent done, does git get the token: the fine-grained one, so CI runs on the push.
+          GH_TOKEN=$PUSH_TOKEN gh auth setup-git
+          GH_TOKEN=$PUSH_TOKEN git push -q origin "HEAD:$BRANCH"
+          { echo "Revised. The agent's note:"; echo; sed 's/^/> /' "$RUNNER_TEMP/note.md"; } > comment.md
+          gh pr comment "$PR" --body-file comment.md
+
+      - name: Say what went wrong
+        if: failure()
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The revision couldn't be made:"
+            echo
+            echo '```'
+            tail -n 30 "$RUNNER_TEMP/errors.log" 2>/dev/null || echo "(no message)"
+            echo '```'
+            echo
+            echo "The whole run: $RUN"
+          } > comment.md
+          gh pr comment "$PR" --body-file comment.md

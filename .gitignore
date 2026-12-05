@@ -25,3 +25,6 @@ npm-debug.log*
 # Local agent overrides
 CLAUDE.local.md
 .claude/settings.local.json
+
+# The blog agent's brief, written and read during a run (scripts/blog-draft.ts)
+.blog-brief.json
