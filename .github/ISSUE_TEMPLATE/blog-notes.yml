@@ -1,0 +1,37 @@
+# Written up as a post by an agent (#116). The fields are read by their labels, as in blog-post.yml: keep them in
+# step, and the notes last.
+name: Blog post from notes
+description: Notes that an agent writes up as a post.
+labels: ["blog:draft"]
+body:
+  - type: markdown
+    attributes:
+      value: The issue's title is the post's title, or what the post is about.
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: A sentence or two, shown under the title in the Blog window and in the feeds. Left empty, the agent writes one.
+  - type: input
+    id: tags
+    attributes:
+      label: Tags
+      description: Separated by commas. Left empty, the agent picks them from the tags the blog already uses.
+      placeholder: code, game dev, tutorial
+  - type: input
+    id: date
+    attributes:
+      label: Date
+      description: Written as YYYY-MM-DD. Left empty, the day the post is made.
+  - type: input
+    id: slug
+    attributes:
+      label: Slug
+      description: The post's address, /blog/<slug>, in lowercase letters and digits joined by hyphens. Left empty, it's made from the title.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: What the post should say, in the language it should be written in. Points, facts and links are enough.
+    validations:
+      required: true
