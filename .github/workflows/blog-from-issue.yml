@@ -131,3 +131,23 @@ jobs:
             "The blog factory is switched off (\`BLOG_FACTORY\` is \`$SWITCH\`; \`final\` or \`all\` switch it on), so this issue wasn't turned into a post." \
             "Switch it on with \`gh variable set BLOG_FACTORY --body final\`, then edit the issue to run it.")"
 
+  # The forms add their label for anyone, and blog issues are the owner's: one opened by anyone else is closed at
+  # once and loses the label. Runs whatever BLOG_FACTORY says, since it uses no secret.
+  close-foreign:
+    if: >-
+      github.event.action == 'labeled' && startsWith(github.event.label.name, 'blog:') &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      LABEL: ${{ github.event.label.name }}
+    steps:
+      - run: |
+          gh issue edit "$ISSUE" --remove-label "$LABEL"
+          gh issue close "$ISSUE" --reason "not planned" --comment "$(printf '%s\n\n%s' \
+            "Thanks for writing! This form is how the site's owner publishes posts on the blog, so issues opened with it by anyone else are closed automatically." \
+            "To suggest something or get in touch, open a blank issue or use the Contact window at https://nikolapacekvetnic.rs.")"
