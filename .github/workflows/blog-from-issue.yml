@@ -30,7 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ISSUE: ${{ github.event.issue.number }}
-      ERRORS: ${{ runner.temp }}/errors.log
     steps:
       # The fine-grained token, not GITHUB_TOKEN: a push or pull request made with GITHUB_TOKEN starts no other
       # workflow, and CI has to check the post.
@@ -46,7 +45,7 @@ jobs:
       - name: Write the post
         id: post
         run: |
-          slug=$(jq '.issue | {number, title, body}' "$GITHUB_EVENT_PATH" | npm run -s blog:from-issue 2> >(tee -a "$ERRORS" >&2))
+          slug=$(jq '.issue | {number, title, body}' "$GITHUB_EVENT_PATH" | npm run -s blog:from-issue 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2))
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
       # The build checks the post as it checks every post, so a mistake shows up on the issue, not only in CI.
@@ -54,7 +53,7 @@ jobs:
         env:
           # Vite's notice about the config loader would fill the log the failure comment quotes.
           VITE_CONFIG_NATIVE_IGNORE_WARNING: "true"
-        run: npm run build 2> >(tee -a "$ERRORS" >&2)
+        run: npm run build 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
 
       - name: Open or update the pull request
         env:
@@ -85,7 +84,7 @@ jobs:
               "Edit the issue to change it: the workflow writes the post again and replaces this branch." \
               "Closes #$ISSUE")")
             GH_TOKEN=$COMMENT_TOKEN gh issue comment "$ISSUE" --body "The post is ready for review in $pr, at \`/blog/$SLUG\` once merged." \
-              2> >(tee -a "$ERRORS" >&2)
+              2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
           fi
 
       - name: Say what went wrong
@@ -98,7 +97,7 @@ jobs:
             echo "The post couldn't be made:"
             echo
             echo '```'
-            tail -n 30 "$ERRORS" 2>/dev/null || echo "(no message)"
+            tail -n 30 "$RUNNER_TEMP/errors.log" 2>/dev/null || echo "(no message)"
             echo '```'
             echo
             echo "Edit the issue to try again. The whole run: $RUN"
