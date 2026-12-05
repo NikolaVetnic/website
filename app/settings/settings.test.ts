@@ -80,8 +80,8 @@ describe("applySettings", () => {
   });
 
   it("reads what the screensaver shows", () => {
-    stubBrowser({ stored: '{"screensaverStyle":"tesseract"}' });
-    expect(applySettings()).toEqual({ ...DEFAULT_SETTINGS, screensaverStyle: "tesseract" });
+    stubBrowser({ stored: '{"screensaverStyle":"logo"}' });
+    expect(applySettings()).toEqual({ ...DEFAULT_SETTINGS, screensaverStyle: "logo" });
 
     stubBrowser({ stored: '{"screensaverStyle":"cube"}' });
     expect(applySettings().screensaverStyle).toBe(DEFAULT_SETTINGS.screensaverStyle);

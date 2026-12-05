@@ -67,8 +67,8 @@ const SCREENSAVER_OPTIONS: Option<ScreensaverDelay>[] = [
 ];
 
 const SCREENSAVER_STYLE_OPTIONS: Option<ScreensaverStyle>[] = [
-  { value: "logo", label: "Logo" },
   { value: "tesseract", label: "4D cube" },
+  { value: "logo", label: "Logo" },
 ];
 
 // The tesseract's picture: the cube in one pose, turned part of the way inside out, from the screensaver's own maths.
