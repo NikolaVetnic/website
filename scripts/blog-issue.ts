@@ -1,4 +1,4 @@
-import { Document, type YAMLSeq } from "yaml";
+import { Document, parse, type YAMLSeq } from "yaml";
 
 import { type Attachment, takeAttachments } from "./blog-images.ts";
 
@@ -72,7 +72,23 @@ export function today(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(now);
 }
 
-export function issueToPost(issue: Issue, day = today()): IssuePost {
+type FrontMatter = { title: string; date: string; summary: string; tags: string[] };
+
+// Front matter as the other posts have it (tags as a flow list, `[a, b]`), then the Markdown.
+export function toSource({ title, date, summary, tags }: FrontMatter, text: string): string {
+  const frontMatter = new Document({ title, date, summary, ...(tags.length > 0 && { tags }) });
+  if (tags.length > 0) {
+    (frontMatter.get("tags", true) as YAMLSeq).flow = true;
+  }
+  return `---\n${frontMatter.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n\n${text.trim()}\n`;
+}
+
+const oneLine = (text: unknown) => (typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "");
+const toTags = (tags: unknown) =>
+  (Array.isArray(tags) ? tags : String(tags ?? "").split(",")).map((tag) => oneLine(tag).toLowerCase()).filter(Boolean);
+
+// The fields both forms share, checked. The text field is the form's: Post for a finished post, Notes for an agent.
+function readIssue(issue: Issue, day: string, textField: "Post" | "Notes") {
   const fail = (problem: string) => new Error(`Blog issue #${issue.number}: ${problem}`);
   const fields = parseIssueForm(issue.body ?? "");
 
@@ -81,12 +97,15 @@ export function issueToPost(issue: Issue, day = today()): IssuePost {
     throw fail("the issue needs a title, the post's title");
   }
 
-  const post = fields.Post ?? "";
-  if (!post) {
+  const text = fields[textField] ?? "";
+  if (!text) {
+    const other = textField === "Post" ? "Notes" : "Post";
     throw fail(
-      fields.Notes
-        ? "the issue holds notes for an agent to write up, not a post: label it blog:draft"
-        : "the Post field is empty",
+      fields[other]
+        ? textField === "Post"
+          ? "the issue holds notes for an agent to write up, not a post: label it blog:draft"
+          : "the issue holds a finished post, not notes: label it blog:final"
+        : `the ${textField} field is empty`,
     );
   }
 
@@ -104,25 +123,98 @@ export function issueToPost(issue: Issue, day = today()): IssuePost {
     throw fail(`the date "${date}" must be a day written as YYYY-MM-DD`);
   }
 
-  const summary = fields.Summary?.replace(/\s+/g, " ") ?? "";
+  return { fail, title, slug, date, summary: oneLine(fields.Summary), tags: toTags(fields.Tags), text };
+}
+
+export function issueToPost(issue: Issue, day = today()): IssuePost {
+  const { fail, title, slug, date, summary, tags, text: post } = readIssue(issue, day, "Post");
   if (!summary) {
     throw fail("the Summary field is empty");
   }
 
-  const tags = (fields.Tags ?? "")
-    .split(",")
-    .map((tag) => tag.trim().toLowerCase())
-    .filter(Boolean);
+  const { text, images } = takeAttachments(post, toSlug);
+  return { slug, images, source: toSource({ title, date, summary, tags }, text) };
+}
 
-  const frontMatter = new Document({ title, date, summary, ...(tags.length > 0 && { tags }) });
-  if (tags.length > 0) {
-    (frontMatter.get("tags", true) as YAMLSeq).flow = true;
+// What an agent gets from a blog:draft issue: the fields as the owner filled them in (an empty summary or no tags
+// are the agent's to write) and the notes, their images written by the file names they're saved under.
+export type Brief = FrontMatter & {
+  issue: number;
+  slug: string;
+  notes: string;
+  images: string[];
+};
+
+export function issueToBrief(issue: Issue, day = today()): { brief: Brief; images: Attachment[] } {
+  const { title, slug, date, summary, tags, text } = readIssue(issue, day, "Notes");
+  const { text: notes, images } = takeAttachments(text, toSlug);
+  return {
+    brief: { issue: issue.number, title, slug, date, summary, tags, notes, images: images.map(({ file }) => file) },
+    images,
+  };
+}
+
+// What the agent returns, as its JSON schema in the workflows says.
+export type Draft = {
+  title: string;
+  summary: string;
+  tags: string[];
+  text: string;
+  note: string;
+};
+
+function readDraft(draft: unknown, fail: (problem: string) => Error) {
+  const { title, summary, tags, text } = (draft ?? {}) as Partial<Record<keyof Draft, unknown>>;
+  if (typeof text !== "string" || !text.trim()) {
+    throw fail("the agent returned no text");
+  }
+  if (/^---\s*$/m.test(text.trim().split("\n")[0])) {
+    throw fail("the agent's text starts with front matter, which the script writes");
+  }
+  return { title: oneLine(title), summary: oneLine(summary), tags: toTags(tags), text };
+}
+
+// The post from the agent's draft. What the owner filled in wins over what the agent wrote: the summary, the tags,
+// and the slug and date. The title is the agent's, the issue's title being the post's or what it's about.
+export function draftToPost(brief: Brief, draft: unknown): { slug: string; source: string } {
+  const fail = (problem: string) => new Error(`Blog issue #${brief.issue}: ${problem}`);
+  const written = readDraft(draft, fail);
+  const summary = brief.summary || written.summary;
+  if (!summary) {
+    throw fail("the agent wrote no summary");
   }
 
-  const { text, images } = takeAttachments(post, toSlug);
   return {
-    slug,
-    images,
-    source: `---\n${frontMatter.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n\n${text}\n`,
+    slug: brief.slug,
+    source: toSource(
+      {
+        title: written.title || brief.title,
+        date: brief.date,
+        summary,
+        tags: brief.tags.length > 0 ? brief.tags : written.tags,
+      },
+      written.text,
+    ),
   };
+}
+
+// A post revised by the agent: its date stays, the rest is the agent's revision (a field it left empty stays too).
+export function revisePost(slug: string, source: string, draft: unknown): string {
+  const fail = (problem: string) => new Error(`Blog post "${slug}": ${problem}`);
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(source.replace(/\r\n?/g, "\n"));
+  if (!match) {
+    throw fail("the post has no front matter to revise");
+  }
+
+  const old = parse(match[1]) as Partial<FrontMatter>;
+  const written = readDraft(draft, fail);
+  return toSource(
+    {
+      title: written.title || String(old.title ?? ""),
+      date: String(old.date ?? ""),
+      summary: written.summary || String(old.summary ?? ""),
+      tags: written.tags.length > 0 ? written.tags : toTags(old.tags),
+    },
+    written.text,
+  );
 }

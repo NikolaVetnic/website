@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "import:wordpress": "node scripts/import-wordpress.ts && prettier --write --log-level warn content",
-    "blog:from-issue": "node scripts/blog-from-issue.ts"
+    "blog:from-issue": "node scripts/blog-from-issue.ts",
+    "blog:draft": "node scripts/blog-draft.ts"
   },
   "dependencies": {
     "@react-router/node": "^8.5.0",
