@@ -102,6 +102,15 @@ jobs:
             --max-turns 30
             --json-schema '{"type":"object","properties":{"title":{"type":"string"},"summary":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"text":{"type":"string"},"note":{"type":"string"}},"required":["title","summary","tags","text","note"],"additionalProperties":false}'
 
+      # The action keeps Claude's own message out of the log, and it's what tells why the agent stopped (the token,
+      # a usage limit): put it where the failure comment reads from.
+      - name: Say why the agent stopped
+        if: failure() && steps.agent.outcome == 'failure'
+        run: |
+          jq -r '.[] | select(.type == "result") | "The agent stopped: \(.result // .subtype)"' \
+            "$RUNNER_TEMP/claude-execution-output.json" >> "$RUNNER_TEMP/errors.log" 2> /dev/null ||
+            echo "The agent stopped without a message." >> "$RUNNER_TEMP/errors.log"
+
       - name: Write the agent's post
         if: env.MODE == 'draft'
         env:
@@ -178,10 +187,18 @@ jobs:
             echo "The post couldn't be made:"
             echo
             echo '```'
-            tail -n 30 "$RUNNER_TEMP/errors.log" 2>/dev/null || echo "(no message)"
+            if [ -s "$RUNNER_TEMP/errors.log" ]; then
+              tail -n 30 "$RUNNER_TEMP/errors.log"
+            else
+              echo "(no message: see the run)"
+            fi
             echo '```'
             echo
-            echo "Edit the issue to try again. The whole run: $RUN"
+            if [ "$MODE" = draft ]; then
+              echo "Remove the label and add it again to try again. The whole run: $RUN"
+            else
+              echo "Edit the issue to try again. The whole run: $RUN"
+            fi
           } > comment.md
           gh issue comment "$ISSUE" --body-file comment.md
 
