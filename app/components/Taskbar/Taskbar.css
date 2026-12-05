@@ -222,6 +222,11 @@
   }
 }
 
+/* The classic view (`data-layout` on <html>) has its menu across the top instead. */
+:root[data-layout="classic"] .taskbar {
+  display: none;
+}
+
 @keyframes taskbar-window-in {
   from {
     opacity: 0;

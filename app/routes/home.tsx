@@ -1,10 +1,10 @@
-import { SITE_NAME, getPageMeta } from "~/meta";
+import { SITE_DESCRIPTION, SITE_NAME, getPageMeta } from "~/meta";
 import type { Route } from "./+types/home";
 
 export const meta: Route.MetaFunction = () =>
   getPageMeta({
     title: SITE_NAME,
-    description: "Software developer, game developer and musician. Projects, music and a blog.",
+    description: SITE_DESCRIPTION,
     path: "/",
   });
 

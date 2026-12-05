@@ -2,6 +2,8 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { useLocation, useMatches, useNavigate } from "react-router";
 
 import AppContent from "~/components/AppContent/AppContent";
+import ClassicHeader from "~/components/Classic/ClassicHeader";
+import ClassicHome from "~/components/Classic/ClassicHome";
 import Desktop from "~/components/Desktop/Desktop";
 import NotFound from "~/components/NotFound/NotFound";
 import Screensaver from "~/components/Screensaver/Screensaver";
@@ -101,8 +103,11 @@ function Shell() {
 
   return (
     <div className="shell">
+      {/* The classic view's menu and home page, in every page, shown by the stylesheets only in that view. */}
+      <ClassicHeader currentId={focusedId} />
       <main ref={workspaceRef} className="shell__workspace">
         <Desktop onOpenApp={openApp} />
+        {focusedId === null ? <ClassicHome /> : null}
         {previewRect ? (
           <div
             className="shell__snap-preview"

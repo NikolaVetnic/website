@@ -6,6 +6,9 @@ export const SITE_NAME = "Nikola Pacek Vetnić";
 
 export const SITE_URL = "https://nikolapacekvetnic.rs";
 
+// What the site is, in a line: the home page's description, and the classic view's introduction.
+export const SITE_DESCRIPTION = "Software developer, game developer and musician. Projects, music and a blog.";
+
 type Page = {
   title: string;
   description: string;

@@ -269,6 +269,37 @@
   }
 }
 
+/* The classic view (`data-layout` on <html>): the focused window is the page, under the menu, filling the rest of the
+   screen without its frame or title bar; the others wait out of sight. Its content scrolls as a page does, in a column
+   down the middle; a page of its own (an iframe) and an app that lays out its window itself still fill it. */
+:root[data-layout="classic"] .app-window {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-width: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(var(--surface-top)) 0%, rgb(var(--surface-bottom)) 100%);
+  box-shadow: none;
+  animation: none;
+}
+
+:root[data-layout="classic"] .app-window:not(.app-window--focused),
+:root[data-layout="classic"] .app-window__titlebar,
+:root[data-layout="classic"] .app-window__resize {
+  display: none;
+}
+
+:root[data-layout="classic"] .app-window__content:not(.app-window__content--page, .app-window__content--fill) {
+  padding: 32px max(16px, calc((100% - 1000px) / 2)) 48px;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 699px) {
+  :root[data-layout="classic"] .app-window__content:not(.app-window__content--page, .app-window__content--fill) {
+    padding: 20px 16px 40px;
+  }
+}
+
 @keyframes app-window-open {
   from {
     opacity: 0;
