@@ -3,14 +3,12 @@ name: Blog from issue
 # A blog issue labelled blog:final becomes a pull request with its post (scripts/blog-from-issue.ts). Editing the
 # issue while it's open writes the post again, so the issue stays the post's source: changes made in the pull request
 # itself are replaced.
+#
+# The repository variable BLOG_FACTORY switches the factory: `off`, `final` (this workflow) or `all` (the agent too,
+# #116). Missing or anything else is off. `gh variable set BLOG_FACTORY --body off` stops it, no commit needed.
 on:
   issues:
     types: [labeled, edited]
-
-# A newer edit replaces a run still busy with the older text.
-concurrency:
-  group: blog-from-issue-${{ github.event.issue.number }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,12 +20,20 @@ jobs:
     # The repository is public: anyone can open an issue, even with the form that adds the label. Only issues the
     # owner opened, labelled or edited by the owner, go further.
     if: >-
+      (vars.BLOG_FACTORY == 'final' || vars.BLOG_FACTORY == 'all') &&
       github.event.issue.state == 'open' &&
       github.event.issue.user.login == github.repository_owner &&
       github.event.sender.login == github.repository_owner &&
       ((github.event.action == 'labeled' && github.event.label.name == 'blog:final') ||
       (github.event.action == 'edited' && contains(github.event.issue.labels.*.name, 'blog:final')))
     runs-on: ubuntu-latest
+    # A run takes about three minutes; a hung one stops here instead of after GitHub's six hours.
+    timeout-minutes: 15
+    # A newer edit replaces a run still busy with the older text. On the job, not the workflow: every event on the
+    # issue starts the workflow, and one that runs nothing (another label, say) mustn't cancel the post.
+    concurrency:
+      group: blog-from-issue-${{ github.event.issue.number }}
+      cancel-in-progress: true
     env:
       ISSUE: ${{ github.event.issue.number }}
     steps:
@@ -103,3 +109,45 @@ jobs:
             echo "Edit the issue to try again. The whole run: $RUN"
           } > comment.md
           gh issue comment "$ISSUE" --body-file comment.md
+
+  # The owner's label does nothing while the switch is off: say so, rather than leave the issue waiting.
+  switched-off:
+    if: >-
+      !(vars.BLOG_FACTORY == 'final' || vars.BLOG_FACTORY == 'all') &&
+      github.event.action == 'labeled' && github.event.label.name == 'blog:final' &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login == github.repository_owner &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      SWITCH: ${{ vars.BLOG_FACTORY || 'not set' }}
+    steps:
+      - run: |
+          gh issue comment "$ISSUE" --body "$(printf '%s\n\n%s' \
+            "The blog factory is switched off (\`BLOG_FACTORY\` is \`$SWITCH\`; \`final\` or \`all\` switch it on), so this issue wasn't turned into a post." \
+            "Switch it on with \`gh variable set BLOG_FACTORY --body final\`, then edit the issue to run it.")"
+
+  # The forms add their label for anyone, and blog issues are the owner's: one opened by anyone else is closed at
+  # once and loses the label. Runs whatever BLOG_FACTORY says, since it uses no secret.
+  close-foreign:
+    if: >-
+      github.event.action == 'labeled' && startsWith(github.event.label.name, 'blog:') &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      LABEL: ${{ github.event.label.name }}
+    steps:
+      - run: |
+          gh issue edit "$ISSUE" --remove-label "$LABEL"
+          gh issue close "$ISSUE" --reason "not planned" --comment "$(printf '%s\n\n%s' \
+            "Thanks for writing! This form is how the site's owner publishes posts on the blog, so issues opened with it by anyone else are closed automatically." \
+            "To suggest something or get in touch, open a blank issue or use the Contact window at https://nikolapacekvetnic.rs.")"
