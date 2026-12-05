@@ -128,7 +128,16 @@ jobs:
         env:
           # Vite's notice about the config loader would fill the log the failure comment quotes.
           VITE_CONFIG_NATIVE_IGNORE_WARNING: "true"
-        run: npm run build 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
+        # Only a failed build's messages go to the log the failure comment quotes: a passing one's warnings would
+        # crowd out a later step's error.
+        run: |
+          status=0
+          npm run build 2> "$RUNNER_TEMP/build.log" || status=$?
+          cat "$RUNNER_TEMP/build.log" >&2
+          if [ "$status" != 0 ]; then
+            cat "$RUNNER_TEMP/build.log" >> "$RUNNER_TEMP/errors.log"
+            exit "$status"
+          fi
 
       - name: Open or update the pull request
         env:
@@ -140,6 +149,8 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           OWNER_ID: ${{ github.event.issue.user.id }}
         run: |
+          # Everything this step says goes to the log the failure comment quotes (git says some of it on stdout).
+          exec > >(tee -a "$RUNNER_TEMP/errors.log") 2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
           # By the issue alone, so a new title (and slug) still updates the same pull request.
           branch="blog/$ISSUE"
           # The post is the owner's, written in their issue.
@@ -154,7 +165,9 @@ jobs:
             how="Written in #$ISSUE and turned into a post by the blog-from-issue workflow."
           fi
           printf 'Add the post "%s"\n\n%s\n\nRefs #%s\n' "$TITLE" "$how" "$ISSUE" | git commit -q -F -
-          # Only now, with the agent done, does git get the token.
+          # Only now, with the agent done, does git get the token. claude-code-action leaves the workflow's token in
+          # origin's URL, which would win over the credential helper: back to the plain URL first.
+          git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
           gh auth setup-git
           git push -q --force origin "$branch"
 
@@ -173,8 +186,7 @@ jobs:
                 "Closes #$ISSUE")
             fi
             pr=$(gh pr create --base main --head "$branch" --title "Add the post \"$TITLE\"" --body "$body")
-            GH_TOKEN=$COMMENT_TOKEN gh issue comment "$ISSUE" --body "The post is ready for review in $pr, at \`/blog/$SLUG\` once merged." \
-              2> >(tee -a "$RUNNER_TEMP/errors.log" >&2)
+            GH_TOKEN=$COMMENT_TOKEN gh issue comment "$ISSUE" --body "The post is ready for review in $pr, at \`/blog/$SLUG\` once merged."
           fi
 
       - name: Say what went wrong
