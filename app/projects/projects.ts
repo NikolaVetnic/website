@@ -1,3 +1,5 @@
+import { OPEN_SOURCE_PATH } from "./open-source";
+
 export const PROJECT_STATUSES = ["finished", "in-progress"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
@@ -24,6 +26,12 @@ export type Project = ProjectSummary & {
   // Rendered from Markdown at build time.
   html: string;
 };
+
+// The Projects window's tabs, in their order; the first is the window's own page.
+export const PROJECTS_TABS = [
+  { title: "Projects", path: "/projects" },
+  { title: "Open source", path: OPEN_SOURCE_PATH },
+];
 
 export function getProjectPath(slug: string): string {
   return `/projects/${slug}`;
