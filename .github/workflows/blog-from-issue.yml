@@ -7,11 +7,6 @@ on:
   issues:
     types: [labeled, edited]
 
-# A newer edit replaces a run still busy with the older text.
-concurrency:
-  group: blog-from-issue-${{ github.event.issue.number }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
   # The comments on the issue come from the workflow, so they read as the factory's.
@@ -28,6 +23,11 @@ jobs:
       ((github.event.action == 'labeled' && github.event.label.name == 'blog:final') ||
       (github.event.action == 'edited' && contains(github.event.issue.labels.*.name, 'blog:final')))
     runs-on: ubuntu-latest
+    # A newer edit replaces a run still busy with the older text. On the job, not the workflow: every event on the
+    # issue starts the workflow, and one that runs nothing (another label, say) mustn't cancel the post.
+    concurrency:
+      group: blog-from-issue-${{ github.event.issue.number }}
+      cancel-in-progress: true
     env:
       ISSUE: ${{ github.event.issue.number }}
     steps:
