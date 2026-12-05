@@ -117,7 +117,8 @@ function Screensaver() {
   return (
     <div className="screensaver" style={style} aria-hidden="true">
       <div className="screensaver__across">
-        <img className="screensaver__logo" src="/icon-192.png" alt="" draggable={false} />
+        {/* The monogram in solid white, made for dark screens, at 256 px so it stays sharp on high-density screens. */}
+        <img className="screensaver__logo" src="/screensaver.webp" alt="" draggable={false} />
       </div>
     </div>
   );
