@@ -22,3 +22,5 @@ Agenten kan bare lese: stikkordene, reglene for innlegg og de andre innleggene m
 Etterpå blir det en pull request som jeg leser. Vil jeg endre noe, skriver jeg @claude i en kommentar, og den retter bare det jeg ber om.
 
 Det siste ordet er fortsatt mitt: ingenting publiseres før jeg fletter.
+
+Nå kan jeg også be om endringer ved å skrive @claude i en kommentar på pull requesten. Agenten endrer da bare det jeg ber om, og legger endringen på samme gren.
