@@ -196,7 +196,7 @@ function Settings() {
           compact
           preview={(delay) => (
             <span className="settings__screensaver" aria-hidden="true">
-              {delay === "off" ? null : <img src="/icon-192.png" alt="" draggable={false} />}
+              {delay === "off" ? null : <img src="/screensaver.webp" alt="" draggable={false} />}
             </span>
           )}
         />
