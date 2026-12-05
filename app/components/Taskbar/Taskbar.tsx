@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { getApp, type AppId } from "~/desktop/apps";
 import type { DesktopWindow } from "~/desktop/windows";
 import usePhoneLayout from "~/hooks/usePhoneLayout";
+import useSettings from "~/settings/useSettings";
 import Clock from "./Clock";
 import StartMenu from "./StartMenu";
 import "./Taskbar.css";
@@ -16,9 +17,11 @@ type TaskbarProps = {
 };
 
 // The logo opens the start menu, and the slim button at the far right shows the desktop; on a phone that button is a
-// home button, before the clock.
+// home button, before the clock. Beside the clock, a button switches to the classic view, for visitors who would
+// rather have an ordinary website.
 function Taskbar({ windows, focusedId, onToggle, onShowDesktop, onOpenApp }: TaskbarProps) {
   const isPhone = usePhoneLayout();
+  const [, updateSettings] = useSettings();
   const homeRef = useRef<HTMLButtonElement | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const closeMenu = useCallback((refocus: boolean) => {
@@ -27,6 +30,13 @@ function Taskbar({ windows, focusedId, onToggle, onShowDesktop, onOpenApp }: Tas
       homeRef.current?.focus();
     }
   }, []);
+
+  const showClassic = () => {
+    setIsMenuOpen(false);
+    updateSettings({ layout: "classic" });
+    // The stylesheets switch at once; the menu's button for coming back takes the focus from this one.
+    document.getElementById("layout-switch-desktop")?.focus();
+  };
 
   return (
     <footer className="taskbar">
@@ -70,6 +80,19 @@ function Taskbar({ windows, focusedId, onToggle, onShowDesktop, onOpenApp }: Tas
           );
         })}
       </ul>
+      <button
+        id="layout-switch-classic"
+        type="button"
+        className="taskbar__classic"
+        title="Show the site as an ordinary website, with a menu"
+        onClick={showClassic}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M4 8h16M8 12h8M8 16h5" />
+        </svg>
+        <span className="taskbar__classic-label">Classic view</span>
+      </button>
       <Clock />
       <button
         type="button"
