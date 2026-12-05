@@ -11,7 +11,7 @@ export function loader(): AboutData {
 export const meta: Route.MetaFunction = () =>
   getPageMeta({
     title: `Resume · ${SITE_NAME}`,
-    description: "Resume of Nikola Pacek Vetnić: experience, internships, projects, skills and education.",
+    description: "Resume of Nikola Vetnić: experience, internships, projects, skills and education.",
     path: "/about/resume",
   });
 
