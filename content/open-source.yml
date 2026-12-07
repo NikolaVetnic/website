@@ -15,6 +15,9 @@
     - summary: Wrote the project's code style guide, in place of outdated wiki pages, with rules drawn from the clang-format and clang-tidy configuration and the existing code, settling the open conventions with the maintainers.
       date: 2026-11-24
       link: https://gitlab.com/OpenMW/openmw/-/merge_requests/5725
+    - summary: Fixed the alchemy window's filter list jumping back to its first entry when scrolled after brewing, traced to how the GUI library's combo box drops its selection when the list is rebuilt; also fixed the list lagging one brew behind the inventory.
+      date: 2026-12-07
+      link: https://gitlab.com/OpenMW/openmw/-/merge_requests/5804
 
 - project: Testcontainers for .NET
   about: A library that runs throwaway Docker containers for tests.

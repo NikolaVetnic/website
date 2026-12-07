@@ -36,8 +36,9 @@ Known for building robust, maintainable systems and for working across technical
 
 ## OPEN SOURCE
 
-- **OpenMW**, the open-source C++ game engine and editor: three merged contributions (Nov 2026).
+- **OpenMW**, the open-source C++ game engine and editor: four merged contributions (Nov–Dec 2026).
   - Engine: recovers from a damaged navigation mesh cache instead of crashing, and tells users how to fix SQLite database failures ([merge request 5762](https://gitlab.com/OpenMW/openmw/-/merge_requests/5762)).
+  - Game UI (C++, MyGUI): fixed the alchemy window's filter list jumping back to its first entry when scrolled after brewing, traced to how the GUI library's combo box drops its selection when the list is rebuilt; while testing, also found and fixed the list lagging one brew behind the inventory ([merge request 5804](https://gitlab.com/OpenMW/openmw/-/merge_requests/5804)).
   - Editor (C++, Qt): one shared widget in place of three diverging copies of the toolbar's right-click lists, so they all behave the same; also fixed a crash when selecting a deleted texture ([merge request 5738](https://gitlab.com/OpenMW/openmw/-/merge_requests/5738)).
   - Documentation: the project's code style guide, in place of outdated wiki pages, with rules drawn from the clang-format and clang-tidy configuration and the existing code; the open conventions settled with the maintainers over two review rounds ([merge request 5725](https://gitlab.com/OpenMW/openmw/-/merge_requests/5725)).
 - **Testcontainers for .NET**, the library that runs throwaway Docker containers for tests: two merged contributions (Oct–Nov 2026).
