@@ -53,6 +53,12 @@ describe("the canvas's store", () => {
     expect(getCanvasState().pictures.map((entry) => entry.name)).toEqual(["b"]);
   });
 
+  it("has nothing to forget for a picture shown from its own address", () => {
+    addPictures([{ ...picture("a"), url: "https://example.com/a.png" }]);
+    clearCanvas();
+    expect(revoke).not.toHaveBeenCalled();
+  });
+
   it("forgets them all when cleared", () => {
     addPictures([picture("a"), picture("b")]);
     clearCanvas();

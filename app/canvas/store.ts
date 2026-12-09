@@ -2,11 +2,17 @@ import { useSyncExternalStore } from "react";
 
 import { DEFAULT_VIEW, type Rect, type View } from "./geometry";
 
-// A picture on the Canvas: a file from the visitor's computer, read by the browser into an object URL. Nothing is
-// sent anywhere, and nothing is stored: the URL lives as long as the page, so reloading it clears the canvas.
+// A picture on the Canvas: a file from the visitor's computer (or downloaded from Google Drive), read by the browser
+// into an object URL, or a picture at an address of its own. Nothing is sent anywhere, and nothing is stored: the
+// state lives as long as the page, so reloading it clears the canvas.
 // `z` stacks them: the highest is drawn over the others. Their order in the list never changes, so a picture that
 // comes to the top keeps its place in the page and, with it, the focus.
 export type Picture = Rect & { id: number; url: string; name: string; z: number };
+
+// Lets the browser forget a picture read from a file; one shown from its own address has nothing to forget.
+function release(picture: Picture) {
+  if (picture.url.startsWith("blob:")) URL.revokeObjectURL(picture.url);
+}
 
 export type CanvasState = {
   // In the order they were added.
@@ -78,7 +84,7 @@ export function selectPicture(id: number | null) {
 export function removePicture(id: number) {
   const picture = state.pictures.find((entry) => entry.id === id);
   if (!picture) return;
-  URL.revokeObjectURL(picture.url);
+  release(picture);
   setState({
     ...state,
     pictures: state.pictures.filter((entry) => entry !== picture),
@@ -87,7 +93,7 @@ export function removePicture(id: number) {
 }
 
 export function clearCanvas() {
-  state.pictures.forEach((picture) => URL.revokeObjectURL(picture.url));
+  state.pictures.forEach(release);
   setState({ ...state, pictures: [], selected: null });
 }
 
