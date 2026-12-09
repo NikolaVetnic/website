@@ -88,6 +88,41 @@
   text-align: right;
 }
 
+/* The link's field, under the toolbar while it's open. */
+.canvas__link-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(var(--text) / 0.1);
+}
+
+.canvas__link-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid rgb(var(--text) / 0.25);
+  border-radius: 6px;
+  background: rgb(var(--raised));
+  color: rgb(var(--text));
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.canvas__link-input:focus {
+  border-color: rgb(var(--accent));
+  outline: 2px solid rgb(var(--accent) / 0.3);
+}
+
+.canvas__link-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: rgb(var(--text-subtle));
+  font-size: 0.8rem;
+}
+
 /* The stage: dots that pan and zoom with the canvas, under the pictures. */
 .canvas__stage {
   position: relative;

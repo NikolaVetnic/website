@@ -5,11 +5,13 @@ import {
   type ChangeEvent,
   type CSSProperties,
   type DragEvent,
+  type FormEvent,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
 
-import { getFiles, hasFiles, readPictures } from "~/canvas/files";
+import { FOLDER_LIMIT } from "~/canvas/drive";
+import { canTake, getFiles, readLinks, readPictures, type LoadedPicture, type ReadResult } from "~/canvas/files";
 import {
   arrangeAround,
   clampScale,
@@ -24,6 +26,7 @@ import {
   type Size,
   type View,
 } from "~/canvas/geometry";
+import { getDroppedLinks, parseLinks, type CanvasLink } from "~/canvas/links";
 import {
   addPictures,
   clearCanvas,
@@ -61,10 +64,9 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-// Reads the files and puts the pictures among them on the canvas, centred on `at` in the stage (its middle if not
-// given), each at most NEW_PICTURE_SIDE on the screen. Says what happened.
-async function addFiles(files: File[], stage: HTMLElement | null, at?: Point): Promise<string> {
-  const { pictures, failed } = await readPictures(files);
+// Puts pictures on the canvas, centred on `at` in the stage (its middle if not given), each at most
+// NEW_PICTURE_SIDE on the screen.
+function placePictures(pictures: LoadedPicture[], stage: HTMLElement | null, at?: Point) {
   const { view } = getCanvasState();
   const size = getStageSize(stage);
   const longest = Math.min(NEW_PICTURE_SIDE, Math.min(size.width, size.height) * 0.6) / view.scale;
@@ -74,39 +76,73 @@ async function addFiles(files: File[], stage: HTMLElement | null, at?: Point): P
   addPictures(
     pictures.map((picture, index) => ({ url: picture.url, name: picture.name, ...places[index], ...sizes[index] })),
   );
-
-  const added = pictures.length > 0 ? `Added ${plural(pictures.length, "picture")}.` : "";
-  const skipped = failed > 0 ? `${plural(failed, "file")} couldn't be shown as a picture.` : "";
-  return [added, skipped].filter(Boolean).join(" ");
 }
 
-// The Canvas: pictures from the visitor's own computer, laid out on a large canvas that pans and zooms. They are
-// read in the browser and never leave it, and nothing is kept: reloading the page clears the canvas.
+// What reading gave, in a sentence or a few, for files from the computer or for links.
+function describe({ pictures, failed, notes }: ReadResult, from: "files" | "links"): string {
+  const added = pictures.length > 0 ? `Added ${plural(pictures.length, "picture")}.` : "";
+  const skipped =
+    failed === 0
+      ? ""
+      : from === "files"
+        ? `${plural(failed, "file")} couldn't be shown as a picture.`
+        : `${plural(failed, "picture")} couldn't be loaded.`;
+  return [added, skipped, ...notes].filter(Boolean).join(" ");
+}
+
+// The Canvas: pictures from the visitor's own computer, or behind links (Google Drive files and folders too), laid
+// out on a large canvas that pans and zooms. Files are read in the browser and never leave it, links are fetched
+// from where they point, and nothing is kept: reloading the page clears the canvas.
 function Canvas() {
   const { pictures, view, selected } = useCanvas();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const linkInputRef = useRef<HTMLInputElement>(null);
   const [dropping, setDropping] = useState(false);
   const [message, setMessage] = useState("");
+  // What's being fetched, while links load.
+  const [loading, setLoading] = useState("");
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkText, setLinkText] = useState("");
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
 
   const add = (files: File[], at?: Point) => {
     if (files.length === 0) return;
-    void addFiles(files, stageRef.current, at).then(setMessage);
+    void readPictures(files).then((result) => {
+      placePictures(result.pictures, stageRef.current, at);
+      setMessage(describe(result, "files"));
+    });
   };
-  const addRef = useRef(add);
+
+  const addLinks = (links: CanvasLink[], at?: Point) => {
+    if (links.length === 0) return;
+    setLoading(links.length === 1 ? "Looking up the link…" : "Looking up the links…");
+    const onProgress = (done: number, total: number) => setLoading(total > 0 ? `Loading ${done} of ${total}…` : "");
+    void readLinks(links, onProgress).then((result) => {
+      placePictures(result.pictures, stageRef.current, at);
+      setLoading("");
+      setMessage(describe(result, "links"));
+    });
+  };
+
+  // For the listeners on the page, which outlive a render.
+  const addRef = useRef({ add, addLinks });
   useEffect(() => {
-    addRef.current = add;
+    addRef.current = { add, addLinks };
   });
 
-  // What happened stays for a few seconds, then the note about privacy again.
+  // What happened stays for a few seconds, a longer message longer, then the count again.
   useEffect(() => {
     if (!message) return;
-    const timer = window.setTimeout(() => setMessage(""), 4000);
+    const timer = window.setTimeout(() => setMessage(""), message.length > 60 ? 10000 : 4000);
     return () => window.clearTimeout(timer);
   }, [message]);
+
+  useEffect(() => {
+    if (linkOpen) linkInputRef.current?.focus();
+  }, [linkOpen]);
 
   // The wheel pans the canvas, and with Ctrl or Cmd (which a trackpad's pinch also sends) zooms it. Listened to
   // here, not in React, which can't stop the page from scrolling. Safari pinches with gesture events instead.
@@ -158,21 +194,24 @@ function Canvas() {
     };
   }, []);
 
-  // Pictures pasted while the Canvas's window has the focus land on the canvas. And while it's open, files dropped
-  // anywhere on the page are kept from the browser, which would open the file in place of the site and lose the
-  // canvas.
+  // Pictures and links pasted while the Canvas's window has the focus land on the canvas (not those pasted into a
+  // field, such as the link's). And while it's open, files and links dropped anywhere on the page are kept from the
+  // browser, which would open them in place of the site and lose the canvas.
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
       const root = rootRef.current;
       const windowElement = root?.closest(".app-window") ?? root;
       if (!windowElement?.contains(document.activeElement)) return;
+      if ((event.target as Element | null)?.closest?.("input, textarea, [contenteditable]")) return;
       const files = getFiles(event.clipboardData);
-      if (files.length === 0) return;
+      const links = files.length > 0 ? [] : parseLinks(event.clipboardData?.getData("text") ?? "");
+      if (files.length === 0 && links.length === 0) return;
       event.preventDefault();
-      addRef.current(files);
+      addRef.current.add(files);
+      addRef.current.addLinks(links);
     };
     const keepFiles = (event: globalThis.DragEvent) => {
-      if (hasFiles(event.dataTransfer)) event.preventDefault();
+      if (canTake(event.dataTransfer)) event.preventDefault();
     };
 
     document.addEventListener("paste", onPaste);
@@ -200,6 +239,23 @@ function Canvas() {
     stageRef.current?.focus();
   };
 
+  const closeLinkForm = () => {
+    setLinkOpen(false);
+    setLinkText("");
+    stageRef.current?.focus();
+  };
+
+  const handleLinkSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const links = parseLinks(linkText);
+    if (links.length === 0) {
+      setMessage("That isn't a link to a picture or to a Google Drive file or folder.");
+      return;
+    }
+    closeLinkForm();
+    addLinks(links);
+  };
+
   const handleChoose = (event: ChangeEvent<HTMLInputElement>) => {
     add(Array.from(event.target.files ?? []));
     // So the same file can be chosen again.
@@ -207,7 +263,7 @@ function Canvas() {
   };
 
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
-    if (!hasFiles(event.dataTransfer)) return;
+    if (!canTake(event.dataTransfer)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     setDropping(true);
@@ -217,13 +273,19 @@ function Canvas() {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropping(false);
   };
 
+  // A picture dragged from another page may bring its file and its address: the file wins.
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
-    if (!hasFiles(event.dataTransfer)) return;
+    if (!canTake(event.dataTransfer)) return;
     event.preventDefault();
     setDropping(false);
     const stage = stageRef.current;
-    const onStage = stage?.contains(event.target as Node);
-    add(getFiles(event.dataTransfer), stage && onStage ? getStagePoint(stage, event) : undefined);
+    const at = stage && stage.contains(event.target as Node) ? getStagePoint(stage, event) : undefined;
+    const files = getFiles(event.dataTransfer);
+    if (files.length > 0) {
+      add(files, at);
+    } else {
+      addLinks(getDroppedLinks(event.dataTransfer), at);
+    }
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -368,6 +430,14 @@ function Canvas() {
         >
           Add pictures
         </button>
+        <button
+          type="button"
+          className="canvas__button"
+          aria-expanded={linkOpen}
+          onClick={() => (linkOpen ? closeLinkForm() : setLinkOpen(true))}
+        >
+          Add from link
+        </button>
         <input
           ref={inputRef}
           className="canvas__input"
@@ -413,9 +483,43 @@ function Canvas() {
           Clear
         </button>
         <p className="canvas__status" role="status">
-          {message || (pictures.length > 0 ? plural(pictures.length, "picture") : "")}
+          {loading || message || (pictures.length > 0 ? plural(pictures.length, "picture") : "")}
         </p>
       </div>
+      {linkOpen ? (
+        <form className="canvas__link-form" onSubmit={handleLinkSubmit}>
+          <input
+            ref={linkInputRef}
+            className="canvas__link-input"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            aria-label="Link"
+            aria-describedby="canvas-link-hint"
+            placeholder="A Google Drive file or folder, or a picture's address"
+            value={linkText}
+            onChange={(event) => setLinkText(event.target.value)}
+            onKeyDown={(event) => {
+              // Closes the field, not the window.
+              if (event.key === "Escape") {
+                event.preventDefault();
+                closeLinkForm();
+              }
+            }}
+          />
+          <button type="submit" className="canvas__button canvas__button--primary">
+            Add
+          </button>
+          <button type="button" className="canvas__button" onClick={closeLinkForm}>
+            Cancel
+          </button>
+          <p id="canvas-link-hint" className="canvas__link-hint">
+            Google Drive files and folders must be shared with “Anyone with the link”. A folder adds the pictures in it,
+            up to {FOLDER_LIMIT}.
+          </p>
+        </form>
+      ) : null}
       <div
         ref={stageRef}
         className="canvas__stage"
@@ -467,14 +571,15 @@ function Canvas() {
           <div className="canvas__empty">
             <p className="canvas__empty-title">Drop pictures here</p>
             <p className="canvas__empty-text">
-              Or paste them, or{" "}
+              Or paste them or a link to them, or{" "}
               <button type="button" className="canvas__link" onClick={() => inputRef.current?.click()}>
                 choose them from your computer
               </button>
               .
             </p>
             <p className="canvas__empty-note">
-              They stay in your browser: nothing is uploaded, and reloading the page clears the canvas.
+              Pictures from your computer stay in your browser: nothing is uploaded. Links, Google Drive’s too, are
+              fetched from where they point. Reloading the page clears the canvas.
             </p>
           </div>
         ) : null}
