@@ -7,6 +7,7 @@ export type AppId =
   | "games"
   | "music"
   | "contact"
+  | "canvas"
   | "settings"
   | "sodhara"
   | "knossos"
@@ -74,6 +75,15 @@ export const APPS: DesktopApp[] = [
     title: "Contact",
     icon: "/icons/contact.svg",
     description: "How to get in touch with Nikola Vetnić.",
+  },
+  {
+    id: "canvas",
+    title: "Canvas",
+    icon: "/icons/canvas.svg",
+    description:
+      "Lay out pictures from your own computer on a large canvas. Nothing is uploaded, and reloading the page clears it.",
+    windowSize: { width: 1040, height: 720 },
+    fills: true,
   },
   {
     id: "settings",

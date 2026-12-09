@@ -1,6 +1,7 @@
 import About from "~/components/About/About";
 import AppPage from "~/components/AppPage/AppPage";
 import Blog from "~/components/Blog/Blog";
+import Canvas from "~/components/Canvas/Canvas";
 import Contact from "~/components/Contact/Contact";
 import Folder from "~/components/Folder/Folder";
 import Game from "~/components/Game/Game";
@@ -32,6 +33,8 @@ function AppContent({ app, data, onActivate }: AppContentProps) {
       return <About data={data} />;
     case "blog":
       return <Blog data={data} />;
+    case "canvas":
+      return <Canvas />;
     case "contact":
       return <Contact />;
     case "games":
