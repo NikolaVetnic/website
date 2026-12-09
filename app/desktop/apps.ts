@@ -7,13 +7,14 @@ export type AppId =
   | "games"
   | "music"
   | "contact"
-  | "canvas"
+  | "tools"
   | "settings"
   | "sodhara"
   | "knossos"
   | "vsevolod"
   | "dungeon-gunner"
-  | "rogue-c";
+  | "rogue-c"
+  | "canvas";
 
 export type DesktopApp = {
   id: AppId;
@@ -77,13 +78,10 @@ export const APPS: DesktopApp[] = [
     description: "How to get in touch with Nikola Vetnić.",
   },
   {
-    id: "canvas",
-    title: "Canvas",
-    icon: "/icons/canvas.svg",
-    description:
-      "Lay out pictures from your own computer on a large canvas. Nothing is uploaded, and reloading the page clears it.",
-    windowSize: { width: 1040, height: 720 },
-    fills: true,
+    id: "tools",
+    title: "Tools",
+    icon: "/icons/tools.svg",
+    description: "Small tools that run in your browser, such as the Canvas, for laying out pictures.",
   },
   {
     id: "settings",
@@ -146,6 +144,17 @@ export const APPS: DesktopApp[] = [
     windowSize: { width: 960, height: 640 },
     page: "/apps/rogue-c/",
     keyboard: true,
+  },
+  {
+    id: "canvas",
+    title: "Canvas",
+    icon: "/icons/canvas.svg",
+    description:
+      "Lay out pictures from your own computer on a large canvas. Nothing is uploaded, and reloading the page clears it.",
+    path: "/tools/canvas",
+    folder: "tools",
+    windowSize: { width: 1040, height: 720 },
+    fills: true,
   },
 ];
 

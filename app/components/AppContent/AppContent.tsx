@@ -45,6 +45,8 @@ function AppContent({ app, data, onActivate }: AppContentProps) {
       return <Projects data={data} />;
     case "settings":
       return <Settings />;
+    case "tools":
+      return <Folder apps={getFolderApps("tools")} />;
     default:
       return <p className="app-content__placeholder">{app.title} is on its way.</p>;
   }
