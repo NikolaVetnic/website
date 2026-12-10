@@ -1,0 +1,286 @@
+/* The Canvas fills its window: the toolbar along the top, the stage below it to the edges. */
+.canvas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.canvas__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(var(--text) / 0.1);
+}
+
+.canvas__group {
+  display: flex;
+}
+
+.canvas__group .canvas__button {
+  border-radius: 0;
+}
+
+.canvas__group .canvas__button + .canvas__button {
+  margin-left: -1px;
+}
+
+.canvas__group .canvas__button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.canvas__group .canvas__button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.canvas__button {
+  min-width: 32px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid rgb(var(--text) / 0.18);
+  border-radius: 6px;
+  background: rgb(var(--raised));
+  color: rgb(var(--text));
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.canvas__button:hover:not(:disabled) {
+  border-color: rgb(var(--accent) / 0.6);
+  color: rgb(var(--accent));
+}
+
+.canvas__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.canvas__button--primary,
+.canvas__button--primary:hover:not(:disabled) {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
+}
+
+.canvas__button--primary:hover:not(:disabled) {
+  border-color: rgb(var(--accent-hover));
+  background: rgb(var(--accent-hover));
+}
+
+.canvas__zoom {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas__input {
+  display: none;
+}
+
+/* At the toolbar's right end, or on a line of its own when there's no room beside the buttons (a phone's). */
+.canvas__status {
+  flex: 1 0 auto;
+  max-width: 100%;
+  margin: 0 0 0 4px;
+  color: rgb(var(--text-muted));
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+/* The link's field, under the toolbar while it's open. */
+.canvas__link-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(var(--text) / 0.1);
+}
+
+.canvas__link-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid rgb(var(--text) / 0.25);
+  border-radius: 6px;
+  background: rgb(var(--raised));
+  color: rgb(var(--text));
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.canvas__link-input:focus {
+  border-color: rgb(var(--accent));
+  outline: 2px solid rgb(var(--accent) / 0.3);
+}
+
+.canvas__link-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: rgb(var(--text-subtle));
+  font-size: 0.8rem;
+}
+
+/* The stage: dots that pan and zoom with the canvas, under the pictures. */
+.canvas__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background-color: rgb(var(--surface-bottom));
+  background-image: radial-gradient(circle, rgb(var(--text) / 0.18) 1px, transparent 1.5px);
+  background-position: var(--grid-x) var(--grid-y);
+  background-size: var(--grid-step) var(--grid-step);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvas__stage:active {
+  cursor: grabbing;
+}
+
+.canvas__stage:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: -2px;
+}
+
+.canvas--dropping .canvas__stage {
+  background-color: rgb(var(--accent) / 0.08);
+  box-shadow: inset 0 0 0 3px rgb(var(--accent) / 0.6);
+}
+
+.canvas__world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.canvas__picture {
+  position: absolute;
+  display: block;
+  max-width: none;
+  box-shadow: 0 2px 12px rgb(var(--shadow) / 0.28);
+  cursor: move;
+  -webkit-user-drag: none;
+}
+
+.canvas__picture:focus {
+  outline: none;
+}
+
+/* The selected picture's frame, in the stage's pixels so it's the same at any zoom, with its two handles. */
+.canvas__selection {
+  position: absolute;
+  z-index: 1;
+  outline: 2px solid rgb(var(--accent));
+  pointer-events: none;
+}
+
+.canvas__remove,
+.canvas__resize {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.canvas__remove {
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid rgb(var(--raised));
+  border-radius: 50%;
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
+  transform: translate(50%, -50%);
+  cursor: pointer;
+}
+
+.canvas__remove:hover {
+  background: rgb(var(--accent-hover));
+}
+
+.canvas__remove svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.canvas__resize {
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(var(--accent));
+  border-radius: 3px;
+  background: rgb(var(--raised));
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+
+/* Fingers need more to hold. */
+@media (pointer: coarse) {
+  .canvas__remove {
+    width: 34px;
+    height: 34px;
+  }
+
+  .canvas__resize {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Before the first picture: what to do, in the middle of the stage, which still pans behind it. */
+.canvas__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.canvas__empty-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.canvas__empty-text {
+  margin: 6px 0 0;
+  color: rgb(var(--text-muted));
+}
+
+.canvas__empty-note {
+  max-width: 44ch;
+  margin: 16px auto 0;
+  color: rgb(var(--text-subtle));
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.canvas__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--accent));
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.canvas__link:hover {
+  text-decoration: underline;
+}

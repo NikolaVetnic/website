@@ -27,7 +27,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # The Canvas's key for Google Drive links (a repository variable: it ends up in the page, limited by Google to
+      # the site's addresses and to the Drive API). Without it, the Canvas says Drive links aren't set up.
       - run: npm run build
+        env:
+          VITE_GOOGLE_API_KEY: ${{ vars.GOOGLE_API_KEY }}
       - if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
